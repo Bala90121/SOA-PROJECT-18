@@ -139,7 +139,7 @@ public class RideService {
 
                 if (matches) {
                     // Match confirmed (driverId matches assigned driver fleet ID or auth userId)
-                } else if ("DRIVER".equalsIgnoreCase(callerRole) || "ADMIN".equalsIgnoreCase(callerRole)) {
+                } else if ("ADMIN".equalsIgnoreCase(callerRole)) {
                     log.info("Reassigning ride {} to claiming driver {}", rideId, driverId);
                     ride.setDriverId(driverId);
                 } else {
@@ -312,9 +312,32 @@ public class RideService {
         if (current == RideStatus.CANCELLED || current == RideStatus.PAID) {
             throw new InvalidRideStateException("Cannot transition from finalized state " + current + " to " + target);
         }
+        if (target == RideStatus.CANCELLED) {
+            if (current == RideStatus.TRIP_STARTED || current == RideStatus.TRIP_COMPLETED) {
+                throw new InvalidRideStateException("Cannot cancel ride that is already in progress or completed. Current status: " + current);
+            }
+        }
+        if (target == RideStatus.TRIP_STARTED) {
+            if (current != RideStatus.DRIVER_ARRIVED) {
+                throw new InvalidRideStateException("Cannot start trip from status " + current + ". Driver must arrive first.");
+            }
+        }
+        if (target == RideStatus.DRIVER_ARRIVED) {
+            if (current != RideStatus.DRIVER_ACCEPTED) {
+                throw new InvalidRideStateException("Driver cannot arrive before accepting the ride. Current status: " + current);
+            }
+        }
+        if (target == RideStatus.DRIVER_ACCEPTED) {
+            if (current != RideStatus.DRIVER_ASSIGNED && current != RideStatus.REQUESTED) {
+                throw new InvalidRideStateException("Cannot accept ride in status " + current);
+            }
+        }
     }
 
     private RideResponse convertToResponse(Ride ride) {
+        if (ride == null) {
+            return null;
+        }
         return RideResponse.builder()
                 .id(ride.getId())
                 .riderId(ride.getRiderId())

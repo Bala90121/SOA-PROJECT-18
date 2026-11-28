@@ -24,11 +24,7 @@ public class DriverService {
         if (vehicleNum != null && !vehicleNum.isBlank()) {
             Optional<Driver> existing = driverRepository.findByVehicleNumber(vehicleNum);
             if (existing.isPresent()) {
-                Driver d = existing.get();
-                if (request.getName() != null) d.setName(request.getName());
-                if (request.getPhone() != null) d.setPhone(request.getPhone());
-                if (request.getVehicleType() != null) d.setVehicleType(request.getVehicleType());
-                return convertToDTO(driverRepository.save(d));
+                throw new DuplicateVehicleException("Vehicle number already registered: " + vehicleNum);
             }
         }
         Driver driver = convertToEntity(request);
@@ -36,9 +32,11 @@ public class DriverService {
         return convertToDTO(savedDriver);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public DriverDTO getDriverById(Long id) {
-        Driver driver = getOrCreateDriverEntity(id);
+        Driver driver = driverRepository.findById(id)
+                .or(() -> driverRepository.findByUserId(id))
+                .orElseThrow(() -> new DriverNotFoundException("Driver not found with id: " + id));
         return convertToDTO(driver);
     }
 
@@ -69,8 +67,7 @@ public class DriverService {
 
     @Transactional
     public boolean reserveDriver(Long id) {
-        Driver driver = getOrCreateDriverEntity(id);
-        int rows = driverRepository.reserveDriverIfAvailable(driver.getId(), DriverStatus.AVAILABLE, DriverStatus.BUSY);
+        int rows = driverRepository.reserveDriverIfAvailable(id, DriverStatus.AVAILABLE, DriverStatus.BUSY);
         return rows > 0;
     }
 
@@ -178,6 +175,9 @@ public class DriverService {
     }
 
     private DriverDTO convertToDTO(Driver driver) {
+        if (driver == null) {
+            return null;
+        }
         return DriverDTO.builder()
                 .id(driver.getId())
                 .userId(driver.getUserId() != null ? driver.getUserId() : driver.getId())

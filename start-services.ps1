@@ -19,10 +19,21 @@ if (Test-Path "$env:TEMP\maven\apache-maven-3.9.6\bin\mvn.cmd") {
     $mvn = "$env:TEMP\maven\apache-maven-3.9.6\bin\mvn.cmd"
 }
 
-# Locate JDK 17
-$javaHome = "C:\Program Files\Eclipse Adoptium\jdk-17.0.18.8-hotspot"
-if (-not (Test-Path $javaHome) -and $env:JAVA_HOME) {
-    $javaHome = $env:JAVA_HOME
+# Locate JDK (Check JAVA_HOME, jdk-21, jdk-17, or Adoptium)
+$javaHome = $env:JAVA_HOME
+if (-not $javaHome -or -not (Test-Path $javaHome)) {
+    $candidates = @(
+        "C:\Program Files\Java\jdk-21",
+        "C:\Program Files\Java\jdk-17*",
+        "C:\Program Files\Eclipse Adoptium\jdk-17.0.18.8-hotspot"
+    )
+    foreach ($cand in $candidates) {
+        $resolved = Get-Item $cand -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($resolved -and (Test-Path $resolved.FullName)) {
+            $javaHome = $resolved.FullName
+            break
+        }
+    }
 }
 
 Write-Host "========================================================" -ForegroundColor Cyan

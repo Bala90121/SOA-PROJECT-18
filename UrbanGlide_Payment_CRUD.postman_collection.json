@@ -1,0 +1,353 @@
+{
+  "info": {
+    "_postman_id": "e8e192f1-6712-4a0b-93f4-3d8b5847e099",
+    "name": "UrbanGlide — Payment Service CRUD Collection",
+    "description": "Complete CRUD & State Management collection for UrbanGlide Mobility Payment Service (PS018). Route through Spring Cloud API Gateway (Port :8080) with automatic JWT bearer token propagation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "jwtToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "paymentId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "rideId",
+      "value": "1001",
+      "type": "string"
+    },
+    {
+      "key": "riderId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Auth - Obtain JWT Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"JWT token present in response\", function () {",
+              "    pm.expect(jsonData.token).to.not.be.empty;",
+              "});",
+              "",
+              "// Automatically store token for subsequent CRUD requests",
+              "pm.collectionVariables.set(\"jwtToken\", jsonData.token);",
+              "if (pm.environment) {",
+              "    pm.environment.set(\"jwtToken\", jsonData.token);",
+              "}",
+              "console.log(\"Captured JWT Token for Payment Service CRUD\");"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "description": "Authenticates against Auth Service via API Gateway and extracts the Bearer JWT token into {{jwtToken}} collection variable."
+      },
+      "response": []
+    },
+    {
+      "name": "02. CREATE — Process Payment (POST /payments)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Payment Processed with HTTP 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "var data = pm.response.json();",
+              "pm.test(\"Transaction ID and Status are populated\", function () {",
+              "    pm.expect(data.transactionId).to.not.be.empty;",
+              "    pm.expect(data.id).to.be.a(\"number\");",
+              "});",
+              "",
+              "// Store created payment ID and ride ID",
+              "pm.collectionVariables.set(\"paymentId\", String(data.id));",
+              "pm.collectionVariables.set(\"rideId\", String(data.rideId));",
+              "if (pm.environment) {",
+              "    pm.environment.set(\"paymentId\", String(data.id));",
+              "    pm.environment.set(\"rideId\", String(data.rideId));",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwtToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rideId\": {{$randomInt}},\n  \"riderId\": 1,\n  \"amount\": 345.50,\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/payments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments"
+          ]
+        },
+        "description": "CREATE Operation: Creates and processes a digital fare record in Payment Service with mock payment gateway simulation."
+      },
+      "response": []
+    },
+    {
+      "name": "03. READ — Get Payment by ID (GET /payments/{id})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var data = pm.response.json();",
+              "pm.test(\"Payment details verified\", function () {",
+              "    pm.expect(data.id).to.eql(Number(pm.collectionVariables.get(\"paymentId\")));",
+              "    pm.expect(data).to.have.property(\"amount\");",
+              "    pm.expect(data).to.have.property(\"status\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwtToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payments/{{paymentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments",
+            "{{paymentId}}"
+          ]
+        },
+        "description": "READ Operation (Single Record): Retrieves payment record by its unique primary key ID."
+      },
+      "response": []
+    },
+    {
+      "name": "04. READ — Get Payment by Ride ID (GET /payments/ride/{rideId})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var data = pm.response.json();",
+              "pm.test(\"Ride ID matches query\", function () {",
+              "    pm.expect(data.rideId).to.eql(Number(pm.collectionVariables.get(\"rideId\")));",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwtToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payments/ride/{{rideId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments",
+            "ride",
+            "{{rideId}}"
+          ]
+        },
+        "description": "READ Operation (Relationship Lookup): Retrieves the fare and digital transaction tied to a specific Ride booking."
+      },
+      "response": []
+    },
+    {
+      "name": "05. READ — Get Rider Payment History (GET /payments/rider/{riderId})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var list = pm.response.json();",
+              "pm.test(\"Response is an array of payment receipts\", function () {",
+              "    pm.expect(list).to.be.an(\"array\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwtToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payments/rider/{{riderId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments",
+            "rider",
+            "{{riderId}}"
+          ]
+        },
+        "description": "READ Operation (List/History): Returns all payment transactions recorded for a given passenger/rider."
+      },
+      "response": []
+    },
+    {
+      "name": "06. UPDATE — Refund / Update State (PUT /payments/{id}/refund)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Refund executed or valid state returned\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    var data = pm.response.json();",
+              "    pm.expect(data.status).to.eql(\"REFUNDED\");",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwtToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payments/{{paymentId}}/refund",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments",
+            "{{paymentId}}",
+            "refund"
+          ]
+        },
+        "description": "UPDATE Operation: Updates payment status to REFUNDED. Can only be applied to successful charges."
+      },
+      "response": []
+    },
+    {
+      "name": "07. READ — Payment Service Health (GET /payments/health)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Service responds with 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/payments/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments",
+            "health"
+          ]
+        },
+        "description": "Health & Readiness check for Payment Service."
+      },
+      "response": []
+    }
+  ]
+}

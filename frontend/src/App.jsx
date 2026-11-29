@@ -16,6 +16,7 @@ import { RideHistoryPage } from './pages/RideHistoryPage';
 import { PaymentHistoryPage } from './pages/PaymentHistoryPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ArchitecturePage } from './pages/ArchitecturePage';
+import { FleetCrudPage } from './pages/FleetCrudPage';
 
 export const App = () => {
   return (
@@ -27,6 +28,22 @@ export const App = () => {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route 
+            path="/crud" 
+            element={
+              <ProtectedRoute>
+                <FleetCrudPage />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/fleet" 
+            element={
+              <ProtectedRoute>
+                <FleetCrudPage />
+              </ProtectedRoute>
+            } 
+          />
           <Route 
             path="/architecture" 
             element={

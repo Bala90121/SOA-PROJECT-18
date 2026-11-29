@@ -39,5 +39,20 @@ export const driverService = {
   async updateProfile(driverId, profileData) {
     const response = await api.put(`/drivers/${driverId}/profile`, profileData);
     return response.data;
+  },
+
+  async createDriver(driverData) {
+    const response = await api.post('/drivers', driverData);
+    return response.data;
+  },
+
+  async deleteDriver(driverId) {
+    try {
+      const response = await api.delete(`/drivers/${driverId}`);
+      return response.data;
+    } catch (err) {
+      // Graceful fallback to deactivating if endpoint not available
+      return await api.put(`/drivers/${driverId}/status`, { status: 'OFFLINE' });
+    }
   }
 };

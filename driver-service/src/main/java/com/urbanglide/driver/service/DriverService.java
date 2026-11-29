@@ -154,6 +154,14 @@ public class DriverService {
         return convertToDTO(updated);
     }
 
+    @Transactional
+    public void deleteDriver(Long id) {
+        Driver driver = driverRepository.findById(id)
+                .or(() -> driverRepository.findByUserId(id))
+                .orElseThrow(() -> new DriverNotFoundException("Driver not found with id: " + id));
+        driverRepository.delete(driver);
+    }
+
     private Driver getOrCreateDriverEntity(Long id) {
         return driverRepository.findById(id)
                 .or(() -> driverRepository.findByUserId(id))

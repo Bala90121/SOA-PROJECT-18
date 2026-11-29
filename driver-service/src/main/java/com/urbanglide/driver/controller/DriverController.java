@@ -92,6 +92,12 @@ public class DriverController {
         return ResponseEntity.ok(response);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteDriver(@PathVariable Long id) {
+        driverService.deleteDriver(id);
+        return ResponseEntity.noContent().build();
+    }
+
     public DriverController(final DriverService driverService) {
         this.driverService = driverService;
     }

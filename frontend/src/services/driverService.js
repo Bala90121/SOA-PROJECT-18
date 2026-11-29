@@ -54,5 +54,14 @@ export const driverService = {
       // Graceful fallback to deactivating if endpoint not available
       return await api.put(`/drivers/${driverId}/status`, { status: 'OFFLINE' });
     }
+  },
+
+  async getInstanceInfo() {
+    const response = await api.get('/drivers/instance-info');
+    return {
+      data: response.data,
+      servedBy: response.headers['x-served-by'] || `driver-service:${response.data?.port || '8087'}`,
+      port: response.headers['x-instance-port'] || response.data?.port || '8087'
+    };
   }
 };

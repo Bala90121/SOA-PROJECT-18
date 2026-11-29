@@ -29,6 +29,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             "/auth/register-driver",
             "/auth/driver/register",
             "/auth/login",
+            "/drivers/instance-info",
             "/actuator"
     );
 

@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # UrbanGlide — Manual Multi-Service Startup Script
 # ==============================================================================
 # Launches all 6 microservices in their own dedicated PowerShell windows.
@@ -42,7 +42,7 @@ Write-Host "========================================================" -Foregroun
 
 function Start-Microservice($name, $port, $waitSec) {
     Write-Host "[STARTING] $name on port $port..." -ForegroundColor Yellow
-    $cmd = "`$env:JAVA_HOME = '$javaHome'; & '$mvn' -f '$root\$name\pom.xml' spring-boot:run"
+    $cmd = "`$env:JAVA_HOME = '$javaHome'; `$env:SERVER_PORT = '$port'; & '$mvn' -f '$root\$name\pom.xml' spring-boot:run -Dspring-boot.run.arguments=--server.port=$port"
     Start-Process powershell -ArgumentList "-NoExit", "-Command", "Write-Host '=== $name (Port $port) ===' -ForegroundColor Green; $cmd"
     Write-Host "  Waiting $waitSec seconds for $name to initialize..." -ForegroundColor Gray
     Start-Sleep -Seconds $waitSec
@@ -54,21 +54,27 @@ Start-Microservice "eureka-server" 8761 15
 # 2. Authentication
 Start-Microservice "auth-service" 8090 10
 
-# 3. Driver Fleet
+# 3. Driver Fleet - Instance 1 (Port 8087)
 Start-Microservice "driver-service" 8087 10
 
-# 4. Payment
+# 4. Driver Fleet - Instance 2 (Port 8089) [Client-Side Load Balancing Demo]
+Start-Microservice "driver-service" 8089 10
+
+# 5. Payment
 Start-Microservice "payment-service" 8088 10
 
-# 5. Ride Dispatch
+# 6. Ride Dispatch
 Start-Microservice "ride-service" 8086 10
 
-# 6. API Gateway
+# 7. API Gateway
 Start-Microservice "api-gateway" 8080 8
 
 Write-Host "`n========================================================" -ForegroundColor Green
-Write-Host "All 6 microservices launched in separate console windows!" -ForegroundColor Green
-Write-Host "- Eureka Dashboard : http://localhost:8761" -ForegroundColor Cyan
-Write-Host "- API Gateway      : http://localhost:8080" -ForegroundColor Cyan
-Write-Host "- Frontend Web App : Run 'npm run dev' inside frontend/ -> http://localhost:5173" -ForegroundColor Cyan
+Write-Host "All 7 microservice instances launched in separate console windows!" -ForegroundColor Green
+Write-Host "- Eureka Dashboard     : http://localhost:8761" -ForegroundColor Cyan
+Write-Host "- API Gateway (lb)     : http://localhost:8080" -ForegroundColor Cyan
+Write-Host "- Driver Service (Node 1): http://localhost:8087" -ForegroundColor Cyan
+Write-Host "- Driver Service (Node 2): http://localhost:8089 [Load Balanced]" -ForegroundColor Cyan
+Write-Host "- Frontend Web App     : Run 'npm run dev' inside frontend/ -> http://localhost:5173" -ForegroundColor Cyan
+Write-Host "- Verify Load Balancer : Run .\test-load-balancing.ps1" -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Green

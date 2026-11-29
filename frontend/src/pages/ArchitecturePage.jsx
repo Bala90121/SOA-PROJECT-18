@@ -165,7 +165,7 @@ export const ArchitecturePage = () => {
 
             <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: '0.85rem', textAlign: 'center' }}>
               <strong style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>Driver Service</strong>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>:8087 • Atomic Lock</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-purple)' }}>:8087 / :8089 • Load Balanced</div>
               <div style={{ fontSize: '0.7rem', color: 'var(--color-info)', marginTop: 4 }}>urban_driver_db</div>
             </div>
 
@@ -227,12 +227,12 @@ export const ArchitecturePage = () => {
 
           {/* Driver Service */}
           <ServiceCard
-            name="Driver Service"
-            port="8087"
-            role="Maintains driver fleet telemetry, GPS coordinates, and provides atomic single-query driver reservation to eliminate booking races."
+            name="Driver Service (2 Nodes)"
+            port="8087 / 8089"
+            role="Maintains driver fleet telemetry, GPS coordinates, and provides atomic driver reservation. Load-balanced in Round-Robin mode via Spring Cloud LoadBalancer."
             routePrefix="/drivers/**"
             database="urban_driver_db (MySQL)"
-            techStack="Spring Data JPA, Haversine Engine"
+            techStack="Spring Cloud LoadBalancer, OpenFeign, JPA"
             status={serviceStatus.driver}
             icon={Car}
           />

@@ -98,6 +98,19 @@ public class DriverController {
         return ResponseEntity.noContent().build();
     }
 
+    @org.springframework.beans.factory.annotation.Value("${server.port:8087}")
+    private String serverPort;
+
+    @GetMapping("/instance-info")
+    public ResponseEntity<java.util.Map<String, Object>> getInstanceInfo() {
+        return ResponseEntity.ok(java.util.Map.of(
+            "service", "DRIVER-SERVICE",
+            "port", serverPort,
+            "message", "Request successfully handled by DRIVER-SERVICE running on port " + serverPort,
+            "timestamp", System.currentTimeMillis()
+        ));
+    }
+
     public DriverController(final DriverService driverService) {
         this.driverService = driverService;
     }
